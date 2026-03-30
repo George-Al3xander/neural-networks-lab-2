@@ -1,0 +1,25 @@
+% Part 1
+clear;
+clc;
+
+net = linearlayer(1:4, 0.001);
+
+% Training samples
+X = {5 4 3 2 1 0 -1 -2};
+T = {10 20 30 40 50 60 70 80};
+
+[Xs, Xi, Ai, Ts] = preparets(net, X, T);
+
+net.trainParam.epochs = 1000;
+net.trainParam.goal = 0.001;
+
+net_train = train(net, Xs, Ts, Xi, Ai);
+
+Y = net_train(Xs, Xi, Ai);
+
+% Display results
+disp('Target (after delays removed):');
+disp(cell2mat(T));
+
+disp('Network output:');
+disp(cell2mat(Y));
