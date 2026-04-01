@@ -1,0 +1,47 @@
+% Part 1
+time = 0 : 0.02 : 2;
+P = sin (2*pi*time);
+X = con2seq (P);
+
+X1 = cat (2, X{:});
+plot (time, X1, 'or');
+
+
+
+% Part 2
+clear;
+clc;
+
+blocks = 2;
+
+net = linearlayer(1:blocks);
+
+X = -5:1:5;
+T = 2*X+3;
+X = num2cell(X);
+T = num2cell(T);
+
+[Xs, Xi, Ai, Ts] = preparets(net, X, T);
+
+net = train(net, Xs, Ts, Xi, Ai);
+
+Y = net(Xs, Xi, Ai);
+
+disp("T");
+% disp(cell2mat(T(blocks + 1:end)));
+disp(T(blocks + 1:end));
+disp("Y");
+% disp(int32(cell2mat(Y)));
+disp(Y);
+
+%Part 4
+
+
+errors = cell2mat(Ts) - cell2mat(Y);
+
+figure;
+plot(cell2mat(X(blocks + 1:end)), errors, '-o', 'LineWidth', 2);
+xlabel('X');
+ylabel('Помилка (T - Y)');
+title(['Помилка виходу мережі (' num2str(blocks) ' бл.)']);
+grid on;
