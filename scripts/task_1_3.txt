@@ -1,0 +1,87 @@
+clc; clear;
+
+fs1 = 100;
+t1 = 0:1/fs1:3;
+x1 = sin(2*pi*t1);
+
+fs2 = 40;
+t2 = 3:1/fs2:5;
+x2 = sin(4*pi*t2);
+
+t = [t1 t2(2:end)];
+x = [x1 x2(2:end)];
+
+figure;
+plot(t, x, 'b');
+title('Сигнал x(t)');
+xlabel('t (с)');
+ylabel('x(t)');
+grid on;
+
+delay = 2;
+
+net = linearlayer(1:delay);
+
+net.inputWeights{1,1}.learnFcn = 'learngd';
+net.biases{1}.learnFcn = 'learngd';
+
+x_seq = con2seq(x);
+
+y = zeros(size(x));
+y(2:end) = 3*x(1:end-1) + 1;
+y_seq = con2seq(y);
+
+net = configure(net, x_seq, y_seq);
+
+[Xs, Xi, Ai, Ts] = preparets(net, x_seq, y_seq);
+
+[net, Y, E] = adapt(net, Xs, Ts, Xi);
+
+Y_sim = net(Xs, Xi, Ai);
+
+y_true = cell2mat(Ts);
+y_pred = cell2mat(Y_sim);
+
+figure;
+plot(y_true, 'b'); hold on;
+plot(y_pred, 'r--');
+legend('Бажаний сигнал', 'Вихід мережі');
+title('Порівняння виходу мережі з цільовим сигналом');
+xlabel('Крок');
+ylabel('Значення');
+grid on;
+
+e = cell2mat(E);
+
+figure;
+plot(e, 'r');
+title('Помилка мережі');
+xlabel('Крок');
+ylabel('Помилка');
+grid on;
+
+delays = 1:10;
+mse_values = zeros(size(delays));
+
+for d = delays
+    
+    net_temp = linearlayer(1:d);
+    
+    net_temp = configure(net_temp, x_seq, y_seq);
+    
+    [Xs, Xi, Ai, Ts] = preparets(net_temp, x_seq, y_seq);
+    [net_temp, Y_temp, E_temp] = adapt(net_temp, Xs, Ts, Xi);
+    
+    e_temp = cell2mat(E_temp);
+    mse_values(d) = mean(e_temp.^2);
+end
+
+figure;
+plot(delays, mse_values, '-o');
+title('Вплив кількості затримок на помилку');
+xlabel('Кількість блоків затримки');
+ylabel('MSE');
+grid on;
+
+[~, optimal_delay] = min(mse_values);
+disp(['Оптимальна кількість затримок: ', num2str(optimal_delay)]);
